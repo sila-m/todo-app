@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taskflow — To-Do List</title>
+  <style>
+/* ============================================================
+   TASKFLOW — style.css
+   Design tokens → base reset → layout → components → animations
+   ============================================================ */
+
+/* ----------------------------------------------------------
+   1. DESIGN TOKENS (CSS Custom Properties)
+      Light theme is the default; dark theme overrides below.
+   ---------------------------------------------------------- */
+:root {
+  /* Palette */
+  --accent:        #4f46e5;   /* Indigo-600  — primary action */
+  --accent-hover:  #4338ca;   /* Indigo-700 */
+  --accent-light:  #eef2ff;   /* Indigo-50   — tinted background */
+  --danger:        #ef4444;   /* Red-500 */
+  --danger-light:  #fef2f2;   /* Red-50 */
+  --success:       #22c55e;   /* Green-500 */
+
+  /* Neutrals */
+  --bg:            #f8fafc;   /* Page background */
+  --surface:       #ffffff;   /* Card / app surface */
+  --surface-2:     #f1f5f9;   /* Secondary surface (hover) */
+  --border:        #e2e8f0;   /* Hairline borders */
+  --text-primary:  #0f172a;   /* Headlines / labels */
+  --text-secondary:#64748b;   /* Subtext / hints */
+  --text-done:     #94a3b8;   /* Strikethrough completed tasks */
+
+  /* Shadows */
+  --shadow-sm:     0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+  --shadow-md:     0 4px 16px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
+  --shadow-lg:     0 20px 60px rgba(15,23,42,.18);
+
+  /* Radius & spacing */
+  --radius-sm:     6px;
+  --radius-md:     12px;
+  --radius-lg:     18px;
+
+  /* Typography */
+  --font-brand:    Georgia, 'Times New Roman', serif;
+  --font-body:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Motion */
+  --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out:      cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+}
+
+/* Dark theme overrides */
+[data-theme="dark"] {
+  --bg:            #0d1117;
+  --surface:       #161b22;
+  --surface-2:     #1f2937;
+  --border:        #30363d;
+  --text-primary:  #f0f6fc;
+  --text-secondary:#8b949e;
+  --text-done:     #484f58;
+  --accent-light:  #1e1b4b;
+  --danger-light:  #2d1b1b;
+  --shadow-sm:     0 1px 3px rgba(0,0,0,.4);
+  --shadow-md:     0 4px 16px rgba(0,0,0,.5);
+  --shadow-lg:     0 20px 60px rgba(0,0,0,.7);
+}
+
+
+/* ----------------------------------------------------------
+   2. BASE RESET
+   ---------------------------------------------------------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+  transition: background var(--duration-base) var(--ease-out),
+              color var(--duration-base) var(--ease-out);
+}
+
+ul { list-style: none; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input {
+  font-family: inherit;
+  outline: none;
+}
+
+/* Focus-visible ring — keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* ----------------------------------------------------------
+   3. LAYOUT — App container
+   ---------------------------------------------------------- */
+.app {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 0; /* Spacing handled per-section */
+}
+
+
+/* ----------------------------------------------------------
+   4. HEADER
+   ---------------------------------------------------------- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1.75rem;
+}
+
+.header__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.header__logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(79,70,229,.35));
+}
+
+.header__title {
+  font-family: var(--font-brand);
+  font-size: 1.625rem;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+/* Icon-only button (theme toggle) */
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: background var(--duration-fast), color var(--duration-fast),
+              border-color var(--duration-fast), transform var(--duration-fast);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-icon:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+  transform: scale(1.06);
+}
+
+.btn-icon .icon {
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  transition: opacity var(--duration-base) var(--ease-out),
+              transform var(--duration-base) var(--ease-spring);
+}
+
+/* Sun shows in light mode, hides in dark */
+.icon--sun  { opacity: 1;  transform: rotate(0deg) scale(1); }
+.icon--moon { opacity: 0;  transform: rotate(-90deg) scale(0.5); }
+
+[data-theme="dark"] .icon--sun  { opacity: 0;  transform: rotate(90deg) scale(0.5); }
+[data-theme="dark"] .icon--moon { opacity: 1;  transform: rotate(0deg) scale(1); }
+
+
+/* ----------------------------------------------------------
+   5. STATS BAR
+   ---------------------------------------------------------- */
+.stats {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.5rem 0;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+  transition: background var(--duration-base), border-color var(--duration-base);
+  overflow: hidden;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  padding: 0.25rem 0 1rem;
+  gap: 2px;
+}
+
+.stat__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-primary);
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+
+/* Animate number on change */
+.stat__value.bump {
+  transform: scale(1.25);
+}
+
+.stat__label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.stat__divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Full-width progress bar pinned to bottom of stats card */
+.progress-bar {
+  width: calc(100% + 3rem); /* bleed past padding */
+  margin-left: -1.5rem;
+  height: 3px;
+  background: var(--border);
+  margin-top: 0;
+  border-radius: 0;
+  /* Sits at very bottom of .stats (via flex wrapping to full row) */
+  flex: 0 0 100%;
+}
+
+.progress-bar__fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #818cf8);
+  border-radius: 0 2px 2px 0;
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+
+/* ----------------------------------------------------------
+   6. ADD TASK INPUT ROW
+   ---------------------------------------------------------- */
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.input-row__field {
+  flex: 1;
+  height: 48px;
+  padding: 0 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast),
+              background var(--duration-base);
+}
+
+.input-row__field::placeholder {
+  color: var(--text-secondary);
+}
+
+.input-row__field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.15);
+  outline: none;
+}
+
+/* Shake animation when trying to add empty task */
+.input-row__field.shake {
+  animation: shake 300ms var(--ease-out);
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(239,68,68,.15);
+}
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%      { transform: translateX(-6px); }
+  40%      { transform: translateX(6px); }
+  60%      { transform: translateX(-4px); }
+  80%      { transform: translateX(4px); }
+}
+
+
+/* ----------------------------------------------------------
+   7. BUTTONS
+   ---------------------------------------------------------- */
+.btn {
+  height: 48px;
+  padding: 0 1.125rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  transition: background var(--duration-fast), color var(--duration-fast),
+              border-color var(--duration-fast), transform var(--duration-fast),
+              box-shadow var(--duration-fast), opacity var(--duration-fast);
+}
+
+.btn:active { transform: scale(0.97); }
+
+/* Primary — filled indigo */
+.btn--primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(79,70,229,.3);
+}
+.btn--primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 14px rgba(79,70,229,.4);
+  transform: translateY(-1px);
+}
+
+/* Ghost — outlined */
+.btn--ghost {
+  background: var(--surface);
+  color: var(--text-secondary);
+  border: 1.5px solid var(--border);
+}
+.btn--ghost:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+/* Danger modifier */
+.btn--danger { color: var(--danger); }
+.btn--danger:hover { background: var(--danger-light); border-color: var(--danger); }
+
+/* Small icon buttons (inside task rows) */
+.btn--sm {
+  height: 32px;
+  width: 32px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  justify-content: center;
+  font-size: 0;
+}
+.btn--sm svg { width: 15px; height: 15px; }
+
+
+/* ----------------------------------------------------------
+   8. FILTER TABS
+   ---------------------------------------------------------- */
+.filters {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--duration-base), border-color var(--duration-base);
+}
+
+.filter {
+  flex: 1;
+  height: 34px;
+  border-radius: calc(var(--radius-md) - 2px);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background var(--duration-fast), color var(--duration-fast),
+              box-shadow var(--duration-fast);
+}
+
+.filter:hover { color: var(--text-primary); }
+
+.filter.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(79,70,229,.3);
+}
+
+
+/* ----------------------------------------------------------
+   9. TASK LIST & TASK ITEMS
+   ---------------------------------------------------------- */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Individual task card */
+.task-item {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--duration-fast), background var(--duration-fast),
+              box-shadow var(--duration-fast), transform var(--duration-fast),
+              opacity var(--duration-base);
+  /* Enter animation */
+  animation: slideIn var(--duration-base) var(--ease-spring) both;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+.task-item:hover {
+  border-color: #c7d2fe;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .task-item:hover { border-color: #312e81; }
+
+/* Completed task card */
+.task-item.completed {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+.task-item.completed:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border);
+}
+
+/* Exit animation class (added by JS before removal) */
+.task-item.removing {
+  animation: slideOut var(--duration-base) var(--ease-out) forwards;
+}
+
+@keyframes slideOut {
+  to { opacity: 0; transform: translateX(20px) scale(0.95); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+}
+
+
+/* --- Custom Checkbox --- */
+.task-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  transition: border-color var(--duration-fast), background var(--duration-fast),
+              transform var(--duration-fast) var(--ease-spring);
+  background: transparent;
+}
+
+.task-check:hover {
+  border-color: var(--accent);
+  transform: scale(1.1);
+}
+
+.task-check:checked {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+/* Checkmark drawn via SVG mask / pseudo */
+.task-check:checked::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 5px;
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg);
+}
+
+
+/* --- Task Text --- */
+.task-text {
+  flex: 1;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  word-break: break-word;
+  transition: color var(--duration-fast), text-decoration var(--duration-fast);
+}
+
+.task-item.completed .task-text {
+  color: var(--text-done);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-done);
+}
+
+
+/* --- Task Actions (edit + delete) --- */
+.task-actions {
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+  flex-shrink: 0;
+}
+
+.task-item:hover .task-actions,
+.task-item:focus-within .task-actions {
+  opacity: 1;
+}
+
+/* Always show on touch screens */
+@media (hover: none) {
+  .task-actions { opacity: 1; }
+}
+
+.btn-edit {
+  color: var(--accent);
+  background: var(--accent-light);
+  border: 1px solid transparent;
+}
+.btn-edit:hover { border-color: var(--accent); }
+
+.btn-delete {
+  color: var(--danger);
+  background: var(--danger-light);
+  border: 1px solid transparent;
+}
+.btn-delete:hover { border-color: var(--danger); }
+
+
+/* ----------------------------------------------------------
+   10. EMPTY STATE
+   ---------------------------------------------------------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 3rem 1rem;
+  text-align: center;
+  animation: fadeIn var(--duration-slow) var(--ease-out) both;
+}
+
+.empty-state[aria-hidden="true"] { display: none; }
+
+.empty-state svg {
+  width: 80px;
+  height: 80px;
+  opacity: 0.7;
+}
+
+.empty-state__text {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ----------------------------------------------------------
+   11. FOOTER ACTIONS
+   ---------------------------------------------------------- */
+.footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.5rem;
+  min-height: 44px;
+}
+
+.footer-actions__hint {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+#clearCompletedBtn { font-size: 0.8125rem; height: 36px; }
+
+
+/* ----------------------------------------------------------
+   12. EDIT MODAL
+   ---------------------------------------------------------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+  animation: overlayIn var(--duration-base) var(--ease-out) both;
+}
+
+.modal-overlay[hidden] { display: none; }
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: modalIn var(--duration-base) var(--ease-spring) both;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+.modal__title {
+  font-family: var(--font-brand);
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+.modal__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.modal__actions .btn { height: 40px; font-size: 0.875rem; }
+
+
+/* ----------------------------------------------------------
+   13. PARTICLE CANVAS (completion burst)
+   ---------------------------------------------------------- */
+#particleCanvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+
+
+/* ----------------------------------------------------------
+   14. RESPONSIVE
+   ---------------------------------------------------------- */
+@media (max-width: 400px) {
+  body { padding: 1.25rem 0.75rem 3rem; }
+
+  .header__title { font-size: 1.375rem; }
+
+  .stat__value { font-size: 1.5rem; }
+
+  .task-actions { opacity: 1; } /* always show on small screens */
+}
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <header class="header">
+      <div class="header__brand">
+        <svg class="header__logo" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--accent)"/>
+          <path d="M8 16.5l5.5 5.5 10.5-11" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="header__title">Taskflow</span>
+      </div>
+      <button class="btn-icon" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="icon icon--sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon icon--moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <section class="stats" aria-label="Task summary">
+      <div class="stat">
+        <span class="stat__value" id="totalCount">0</span>
+        <span class="stat__label">Total</span>
+      </div>
+      <div class="stat__divider" aria-hidden="true"></div>
+      <div class="stat">
+        <span class="stat__value" id="completedCount">0</span>
+        <span class="stat__label">Done</span>
+      </div>
+      <div class="stat__divider" aria-hidden="true"></div>
+      <div class="stat">
+        <span class="stat__value" id="pendingCount">0</span>
+        <span class="stat__label">Remaining</span>
+      </div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progress-bar__fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <div class="input-row">
+      <input class="input-row__field" type="text" id="taskInput"
+             placeholder="Add a new task…" aria-label="New task text"
+             maxlength="200" autocomplete="off" />
+      <button class="btn btn--primary" id="addBtn" aria-label="Add task">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="20" height="20">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span>Add</span>
+      </button>
+    </div>
+
+    <div class="filters" role="tablist" aria-label="Filter tasks">
+      <button class="filter active" role="tab" aria-selected="true"  data-filter="all">All</button>
+      <button class="filter"        role="tab" aria-selected="false" data-filter="active">Active</button>
+      <button class="filter"        role="tab" aria-selected="false" data-filter="completed">Completed</button>
+    </div>
+
+    <ul class="task-list" id="taskList" aria-label="Tasks" aria-live="polite"></ul>
+
+    <div class="empty-state" id="emptyState" aria-hidden="true">
+      <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+        <rect x="10" y="18" width="60" height="52" rx="6" stroke="var(--border)" stroke-width="2.5"/>
+        <path d="M25 18V14a15 15 0 0 1 30 0v4" stroke="var(--border)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M28 42l8 8 16-16" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
+      </svg>
+      <p class="empty-state__text">No tasks here yet.<br/>Add one above to get started.</p>
+    </div>
+
+    <div class="footer-actions" id="footerActions">
+      <span class="footer-actions__hint" id="footerHint"></span>
+      <button class="btn btn--ghost btn--danger" id="clearCompletedBtn" style="display:none">Clear completed</button>
+    </div>
+
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal">
+      <h2 class="modal__title" id="modalTitle">Edit Task</h2>
+      <input class="input-row__field" type="text" id="editInput" placeholder="Update your task…" maxlength="200" />
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="cancelEditBtn">Cancel</button>
+        <button class="btn btn--primary" id="saveEditBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+  <script>
+/* ============================================================
+   TASKFLOW — script.js  (patched: works on all platforms)
+   ============================================================ */
+
+/* ----------------------------------------------------------
+   1. STATE
+   ---------------------------------------------------------- */
+let state = {
+  tasks:  [],
+  filter: 'all',
+  theme:  'light',
+};
+
+let editingId = null;
+
+/* ----------------------------------------------------------
+   2. STORAGE — safe wrapper (won't crash if blocked)
+   ---------------------------------------------------------- */
+const STORAGE_KEY = 'taskflow_v1';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) Object.assign(state, JSON.parse(raw));
+  } catch (e) { /* localStorage blocked — run in-memory only */ }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { /* silent fail — app still works without storage */ }
+}
+
+/* ----------------------------------------------------------
+   3. DOM REFERENCES — grabbed inside init() so they always exist
+   ---------------------------------------------------------- */
+let taskInput, addBtn, taskList, emptyState;
+let totalCount, completedCount, pendingCount, progressFill;
+let themeToggle, footerHint, clearCompletedBtn;
+let modalOverlay, editInput, saveEditBtn, cancelEditBtn;
+let particleCanvas, ctx;
+
+/* ----------------------------------------------------------
+   4. UTILITIES
+   ---------------------------------------------------------- */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function getFilteredTasks() {
+  if (state.filter === 'active')    return state.tasks.filter(t => !t.completed);
+  if (state.filter === 'completed') return state.tasks.filter(t =>  t.completed);
+  return state.tasks;
+}
+
+function countDone() {
+  return state.tasks.filter(t => t.completed).length;
+}
+
+/* ----------------------------------------------------------
+   5. RENDER
+   ---------------------------------------------------------- */
+function render() {
+  const filtered  = getFilteredTasks();
+  const total     = state.tasks.length;
+  const done      = countDone();
+  const remaining = total - done;
+  const pct       = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  /* Stats */
+  setCount(totalCount,     total);
+  setCount(completedCount, done);
+  setCount(pendingCount,   remaining);
+  progressFill.style.width = pct + '%';
+  progressFill.parentElement.setAttribute('aria-valuenow', pct);
+
+  /* Footer */
+  footerHint.textContent = total > 0 ? pct + '% complete' : 'Add your first task above';
+  clearCompletedBtn.style.display = done > 0 ? '' : 'none';
+
+  /* Task list */
+  taskList.innerHTML = '';
+
+  if (filtered.length === 0) {
+    emptyState.removeAttribute('aria-hidden');
+  } else {
+    emptyState.setAttribute('aria-hidden', 'true');
+    filtered.forEach(task => taskList.appendChild(makeTaskEl(task)));
+  }
+}
+
+function setCount(el, value) {
+  if (!el) return;
+  el.textContent = value;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+function makeTaskEl(task) {
+  const li = document.createElement('li');
+  li.className = 'task-item' + (task.completed ? ' completed' : '');
+  li.dataset.id = task.id;
+
+  /* Checkbox */
+  const cb = document.createElement('input');
+  cb.type      = 'checkbox';
+  cb.className = 'task-check';
+  cb.checked   = task.completed;
+  cb.setAttribute('aria-label', (task.completed ? 'Unmark' : 'Mark complete') + ': ' + task.text);
+  cb.addEventListener('change', function() { toggleTask(task.id, this); });
+
+  /* Text */
+  const span = document.createElement('span');
+  span.className   = 'task-text';
+  span.textContent = task.text;
+
+  /* Edit button */
+  const editBtn = document.createElement('button');
+  editBtn.className = 'btn btn--sm btn-edit';
+  editBtn.title     = 'Edit task';
+  editBtn.setAttribute('aria-label', 'Edit: ' + task.text);
+  editBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" width="15" height="15"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  editBtn.addEventListener('click', function() { openModal(task.id); });
+
+  /* Delete button */
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn btn--sm btn-delete';
+  delBtn.title     = 'Delete task';
+  delBtn.setAttribute('aria-label', 'Delete: ' + task.text);
+  delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" width="15" height="15"><polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  delBtn.addEventListener('click', function() { deleteTask(task.id, li); });
+
+  /* Actions wrapper */
+  const actions = document.createElement('div');
+  actions.className = 'task-actions';
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
+
+  li.appendChild(cb);
+  li.appendChild(span);
+  li.appendChild(actions);
+  return li;
+}
+
+/* ----------------------------------------------------------
+   6. CRUD
+   ---------------------------------------------------------- */
+function addTask() {
+  const text = taskInput.value.trim();
+  if (!text) {
+    taskInput.classList.add('shake');
+    taskInput.addEventListener('animationend', function() {
+      taskInput.classList.remove('shake');
+    }, { once: true });
+    taskInput.focus();
+    return;
+  }
+
+  state.tasks.unshift({ id: uid(), text: text, completed: false, createdAt: Date.now() });
+  taskInput.value = '';
+  taskInput.focus();
+  saveState();
+  render();
+}
+
+function toggleTask(id, checkbox) {
+  const task = state.tasks.find(function(t) { return t.id === id; });
+  if (!task) return;
+  task.completed = checkbox.checked;
+  if (task.completed) {
+    var rect = checkbox.getBoundingClientRect();
+    launchParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+  saveState();
+  render();
+}
+
+function deleteTask(id, el) {
+  el.classList.add('removing');
+  el.addEventListener('animationend', function() {
+    state.tasks = state.tasks.filter(function(t) { return t.id !== id; });
+    saveState();
+    render();
+  }, { once: true });
+}
+
+function clearCompleted() {
+  var items = taskList.querySelectorAll('.task-item.completed');
+  if (items.length === 0) {
+    state.tasks = state.tasks.filter(function(t) { return !t.completed; });
+    saveState();
+    render();
+    return;
+  }
+  var count = items.length;
+  items.forEach(function(el) {
+    el.classList.add('removing');
+    el.addEventListener('animationend', function() {
+      count--;
+      if (count === 0) {
+        state.tasks = state.tasks.filter(function(t) { return !t.completed; });
+        saveState();
+        render();
+      }
+    }, { once: true });
+  });
+}
+
+/* ----------------------------------------------------------
+   7. EDIT MODAL
+   ---------------------------------------------------------- */
+function openModal(id) {
+  var task = state.tasks.find(function(t) { return t.id === id; });
+  if (!task) return;
+  editingId = id;
+  editInput.value = task.text;
+  modalOverlay.hidden = false;
+  setTimeout(function() { editInput.focus(); editInput.select(); }, 50);
+}
+
+function closeModal() {
+  modalOverlay.hidden = true;
+  editingId = null;
+}
+
+function saveEdit() {
+  var text = editInput.value.trim();
+  if (!text || !editingId) return;
+  var task = state.tasks.find(function(t) { return t.id === editingId; });
+  if (task) { task.text = text; saveState(); render(); }
+  closeModal();
+}
+
+/* ----------------------------------------------------------
+   8. FILTER
+   ---------------------------------------------------------- */
+function setFilter(filter) {
+  state.filter = filter;
+  document.querySelectorAll('.filter').forEach(function(btn) {
+    var active = btn.dataset.filter === filter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  saveState();
+  render();
+}
+
+/* ----------------------------------------------------------
+   9. THEME
+   ---------------------------------------------------------- */
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  saveState();
+}
+
+function toggleTheme() {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+}
+
+/* ----------------------------------------------------------
+   10. PARTICLES
+   ---------------------------------------------------------- */
+var particles = [];
+
+function launchParticles(x, y) {
+  if (!ctx) return;
+  var colors = ['#4f46e5','#818cf8','#22c55e','#f59e0b','#ec4899'];
+  for (var i = 0; i < 24; i++) {
+    var angle = (Math.PI * 2 * i) / 24;
+    var speed = 2 + Math.random() * 4;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1,
+      radius: 2 + Math.random() * 3,
+      color:  colors[Math.floor(Math.random() * colors.length)],
+      alpha:  1,
+      decay:  0.025 + Math.random() * 0.015
+    });
+  }
+  if (particles.length <= 24) requestAnimationFrame(animateParticles);
+}
+
+function animateParticles() {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.alpha -= p.decay;
+    if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle   = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (particles.length > 0) requestAnimationFrame(animateParticles);
+}
+
+/* ----------------------------------------------------------
+   11. INIT — runs after DOM is fully ready
+   ---------------------------------------------------------- */
+function init() {
+  /* Grab DOM refs */
+  taskInput        = document.getElementById('taskInput');
+  addBtn           = document.getElementById('addBtn');
+  taskList         = document.getElementById('taskList');
+  emptyState       = document.getElementById('emptyState');
+  totalCount       = document.getElementById('totalCount');
+  completedCount   = document.getElementById('completedCount');
+  pendingCount     = document.getElementById('pendingCount');
+  progressFill     = document.getElementById('progressFill');
+  themeToggle      = document.getElementById('themeToggle');
+  footerHint       = document.getElementById('footerHint');
+  clearCompletedBtn= document.getElementById('clearCompletedBtn');
+  modalOverlay     = document.getElementById('modalOverlay');
+  editInput        = document.getElementById('editInput');
+  saveEditBtn      = document.getElementById('saveEditBtn');
+  cancelEditBtn    = document.getElementById('cancelEditBtn');
+  particleCanvas   = document.getElementById('particleCanvas');
+
+  /* Canvas setup — only if element exists */
+  if (particleCanvas) {
+    ctx = particleCanvas.getContext('2d');
+    particleCanvas.width  = window.innerWidth;
+    particleCanvas.height = window.innerHeight;
+    window.addEventListener('resize', function() {
+      particleCanvas.width  = window.innerWidth;
+      particleCanvas.height = window.innerHeight;
+    });
+  }
+
+  /* Load saved data */
+  loadState();
+  applyTheme(state.theme);
+
+  /* Restore filter tab */
+  document.querySelectorAll('.filter').forEach(function(btn) {
+    var active = btn.dataset.filter === state.filter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  /* Wire up events */
+  addBtn.addEventListener('click', addTask);
+
+  taskInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') addTask();
+  });
+
+  themeToggle.addEventListener('click', toggleTheme);
+
+  document.querySelectorAll('.filter').forEach(function(btn) {
+    btn.addEventListener('click', function() { setFilter(btn.dataset.filter); });
+  });
+
+  clearCompletedBtn.addEventListener('click', clearCompleted);
+  saveEditBtn.addEventListener('click', saveEdit);
+  cancelEditBtn.addEventListener('click', closeModal);
+
+  editInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter')  saveEdit();
+    if (e.key === 'Escape') closeModal();
+  });
+
+  modalOverlay.addEventListener('click', function(e) {
+    if (e.target === modalOverlay) closeModal();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && modalOverlay && !modalOverlay.hidden) closeModal();
+  });
+
+  /* First render */
+  render();
+}
+
+/* Wait for DOM to be fully loaded before running init */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init(); /* DOM already ready (e.g. script is at bottom of body) */
+}
+  </script>
+</body>
+</html>
